@@ -1,0 +1,34 @@
+{
+  "name": "agentready",
+  "version": "0.1.0",
+  "description": "Check how a website serves HTML, Markdown and discovery files, and export readable page summaries.",
+  "type": "module",
+  "author": "Khalid Souhal",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kupleron/agentready.git"
+  },
+  "homepage": "https://github.com/kupleron/agentready#readme",
+  "bugs": {
+    "url": "https://github.com/kupleron/agentready/issues"
+  },
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "bin": { "agentready": "dist/cli.js" },
+  "files": ["dist/*.js"],
+  "keywords": ["cli", "markdown", "llms.txt", "content-negotiation", "sitemap"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "demo": "node examples/demo.mjs",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "parse5": "8.0.1",
+    "saxes": "6.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.2",
+    "typescript": "5.9.3"
+  }
+}
