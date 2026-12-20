@@ -6,6 +6,10 @@ Does your site actually serve Markdown when a client asks for it? Can a cache te
 
 AgentReady requests both versions of a page and runs 13 checks on the responses and the site's discovery files. It can also turn HTML into Markdown and create a starter `llms.txt` from selected pages. Everything runs locally with no API key.
 
+**[Run a live audit on souh.al](https://souh.al/#open-source)** · [Français](https://souh.al/fr/#open-source) · [العربية](https://souh.al/ar/#open-source)
+
+The demo runs the same checks as the CLI in your browser against the selected homepage. Expand any result to see what AgentReady found.
+
 ## Get started
 
 Use Node.js 22 or newer and npm. Clone the repository and install its dependencies.
