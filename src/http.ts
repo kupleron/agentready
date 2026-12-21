@@ -1,4 +1,5 @@
 import type { Page } from './audit.js';
+import { version } from './version.js';
 
 const maxBytes = 2 * 1024 * 1024;
 const redirects = new Set([301, 302, 303, 307, 308]);
@@ -30,7 +31,7 @@ export async function request(start: URL, accept: string): Promise<Page> {
   let url = start;
   for (let i = 0; i <= 5; i++) {
     const response = await fetch(url, {
-      headers: { accept, 'user-agent': 'AgentReady/0.1' },
+      headers: { accept, 'user-agent': 'AgentReady/' + version },
       redirect: 'manual',
       signal
     });
@@ -49,27 +50,43 @@ export async function request(start: URL, accept: string): Promise<Page> {
   throw new Error('Too many redirects.');
 }
 
-export async function loadAudit(url: URL) {
-  const html = await request(url, 'text/html');
-  const errors: string[] = [];
-  async function probe(path: string, type: string): Promise<Page> {
-    const target = new URL(path, html.url);
-    try {
-      return await request(target, type);
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : 'request failed';
-      errors.push(type + ' at ' + target.pathname + ' (' + reason + ')');
-      return { url: target, status: 0, headers: new Headers(), body: '' };
+// The CLI groups pages by origin, so one site's discovery files suffice for a batch.
+export function createAuditLoader(includeRobots = false) {
+  let cachedOrigin: string | undefined;
+  const resources = new Map<string, Promise<Page>>();
+  return async function loadAuditPage(url: URL) {
+    const html = await request(url, 'text/html');
+    const errors: string[] = [];
+    if (cachedOrigin !== html.url.origin) {
+      cachedOrigin = html.url.origin;
+      resources.clear();
     }
-  }
-  const [markdown, llms, sitemap, openapi, catalog] = await Promise.all([
-    probe(html.url.href, 'text/markdown'),
-    probe('/llms.txt', 'text/plain'),
-    probe('/sitemap.xml', 'application/xml, text/xml'),
-    probe('/openapi.json', 'application/json'),
-    probe('/.well-known/api-catalog', 'application/linkset+json')
-  ]);
-  return { pages: { html, markdown, llms, sitemap, openapi, catalog }, errors };
+    async function probe(path: string, type: string, cache = true): Promise<Page> {
+      const target = new URL(path, html.url);
+      const response = (cache && resources.get(path)) || request(target, type);
+      if (cache) resources.set(path, response);
+      try {
+        return await response;
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : 'request failed';
+        errors.push(type + ' at ' + target.pathname + ' (' + reason + ')');
+        return { url: target, status: 0, headers: new Headers(), body: '' };
+      }
+    }
+    const [markdown, llms, sitemap, openapi, catalog, robots] = await Promise.all([
+      probe(html.url.href, 'text/markdown', false),
+      probe('/llms.txt', 'text/plain'),
+      probe('/sitemap.xml', 'application/xml, text/xml'),
+      probe('/openapi.json', 'application/json'),
+      probe('/.well-known/api-catalog', 'application/linkset+json'),
+      includeRobots ? probe('/robots.txt', 'text/plain') : undefined
+    ]);
+    return { pages: { html, markdown, llms, sitemap, openapi, catalog, ...(robots ? { robots } : {}) }, errors };
+  };
+}
+
+export function loadAudit(url: URL) {
+  return createAuditLoader()(url);
 }
 
 export async function loadHtml(url: URL) {

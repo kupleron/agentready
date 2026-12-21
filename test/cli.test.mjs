@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { exampleSite } from '../examples/site.mjs';
+import packageJson from '../package.json' with { type: 'json' };
 
 function run(...args) {
   const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url));
@@ -18,6 +19,15 @@ function run(...args) {
     });
   });
 }
+
+test('version flags match package metadata', async () => {
+  for (const flag of ['--version', '-v']) {
+    const result = await run(flag);
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(result.stdout, packageJson.version + '\n');
+    assert.equal(result.stderr, '');
+  }
+});
 
 test('audit prints actionable warnings and strict JSON has a nonzero exit', async t => {
   const { server, origin } = await exampleSite();
@@ -58,12 +68,31 @@ test('export prints Markdown and never overwrites an existing file', async t => 
   assert.equal(await readFile(target, 'utf8'), content);
 });
 
+test('HTTP requests send the full package version in the User-Agent', async t => {
+  let userAgent;
+  const server = createServer((req, res) => {
+    userAgent = req.headers['user-agent'];
+    res.writeHead(200, { 'content-type': 'text/html' }).end('<main><h1>Local example</h1></main>');
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const result = await run('markdown', 'http://127.0.0.1:' + server.address().port);
+  assert.equal(result.code, 0, result.stderr);
+  assert.equal(userAgent, 'AgentReady/' + packageJson.version);
+});
+
 test('invalid inputs stop before sending a request', async () => {
   for (const args of [
     ['llms', 'file:///example'],
     ['audit', 'https://user:secret@example.org/'],
     ['markdown', 'https://example.org/', '--strict'],
     ['audit', 'https://example.org/', '--out', 'example'],
+    ['audit', ...Array(26).fill('http://localhost/')],
+    ['audit', 'https://example.org/', '--crawlers', 'GPTBot,,ClaudeBot'],
+    ['audit', 'https://example.org/', 'not-a-url', '--compare'],
+    ['llms', 'https://example.org/', '--robots'],
+    ['markdown', 'https://example.org/', '--html', 'example'],
     ['llms', ...Array(26).fill('http://localhost/')]
   ]) {
     const result = await run(...args);

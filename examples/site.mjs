@@ -29,6 +29,8 @@ export async function exampleSite() {
             </main>
           </body></html>`);
       }
+      case '/robots.txt':
+        return send('text/plain', 'User-agent: GPTBot\nDisallow: /guide/\n\nUser-agent: *\nAllow: /\n');
       case '/sitemap.xml':
         return send('application/xml', `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
           <url><loc>${origin}/</loc></url><url><loc>${origin}/guide/</loc></url>

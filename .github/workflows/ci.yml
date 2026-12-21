@@ -32,5 +32,14 @@ jobs:
       - name: Run build and tests
         run: npm test
 
-      - name: Check package contents
-        run: npm pack --dry-run
+      - name: Smoke test the packed CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          temp_dir="$(mktemp -d "$RUNNER_TEMP/agentready-pack.XXXXXX")"
+          npm pack --pack-destination "$temp_dir"
+          npm install --prefix "$temp_dir/install" --ignore-scripts --no-audit --no-fund "$temp_dir"/*.tgz
+          expected="$(node -p "require('./package.json').version")"
+          actual="$("$temp_dir/install/node_modules/.bin/agentready" --version)"
+          test "$actual" = "$expected"
+          "$temp_dir/install/node_modules/.bin/agentready" --help

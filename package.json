@@ -1,6 +1,6 @@
 {
   "name": "agentready",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Check how a website serves HTML, Markdown and discovery files, and export readable page summaries.",
   "type": "module",
   "author": "Khalid Souhal",
@@ -24,6 +24,7 @@
     "prepack": "npm run build"
   },
   "dependencies": {
+    "marked": "18.4.2",
     "parse5": "8.0.1",
     "saxes": "6.0.0"
   },
